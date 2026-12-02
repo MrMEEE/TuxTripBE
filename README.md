@@ -1,0 +1,29 @@
+# TuxTrip backend
+
+Install `requirements.txt` with Python 3.12. Run production with:
+
+```sh
+gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 app:app
+```
+
+Required environment:
+
+- `JWT_SECRET_KEY`: a random signing secret shared across restarts.
+- `ADMIN_PASSWORD`: required when creating the initial administrator. Never logged.
+
+Optional environment:
+
+- `ADMIN_USERNAME`: initial administrator name, default `admin`. Existing accounts
+  are not reset at startup; change passwords through the user administration API.
+- `DATABASE_URL`: SQLAlchemy URL; defaults to SQLite beside `app.py`. OpenShift
+  uses `sqlite:////data/tuxtrip.db` on persistent storage, one replica and Recreate
+  rollouts. Back up this database before upgrades; startup only creates missing
+  tables and does not migrate existing schemas.
+- `NOMINATIM_URL`: search endpoint, default `http://localhost:8080/search`.
+- `OSRM_BASE_URL`: routing service, default `http://localhost:5001`.
+
+Map requests time out after 15 seconds. `/api/health/live` checks the process;
+`/api/health/ready` also checks the database, not the map services.
+
+Run focused deployment tests with `python -m unittest -v test_deployment`.
+Container images and OKD manifests live in the parent TuxTrip repository.

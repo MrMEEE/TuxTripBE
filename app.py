@@ -30,12 +30,14 @@ else:
 # --- Database Configuration ---
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 # Changed database name from koerebog.db to tuxtrip.db for consistency
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///' + os.path.join(BASE_DIR, 'tuxtrip.db')
+app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
+    'DATABASE_URL', 'sqlite:///' + os.path.join(BASE_DIR, 'tuxtrip.db')
+)
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False # Suppress warning
 db = SQLAlchemy(app)
 
 # --- JWT Configuration ---
-app.config["JWT_SECRET_KEY"] = "your-super-secret-key-you-must-change-in-" # !!! CHANGE THIS IN PRODUCTION !!!
+app.config["JWT_SECRET_KEY"] = os.environ["JWT_SECRET_KEY"]
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=24) # Tokens expire after 24 hours
 jwt = JWTManager(app)
 
@@ -158,20 +160,32 @@ with app.app_context():
     db.create_all()
 
     # Create an admin user if one doesn't exist
-    if not User.query.filter_by(username='admin').first():
-        admin_user = User(username='admin', is_admin=True)
-        admin_user.set_password('adminpass') # !!! CHANGE THIS DEFAULT PASSWORD IMMEDIATELY !!!
+    admin_username = os.environ.get('ADMIN_USERNAME', 'admin')
+    if not User.query.filter_by(username=admin_username).first():
+        admin_user = User(username=admin_username, is_admin=True)
+        admin_user.set_password(os.environ["ADMIN_PASSWORD"])
         db.session.add(admin_user)
         db.session.commit()
-        print("Default admin user 'admin' created with password 'adminpass'")
+        app.logger.info("Initial administrator created")
     else:
         print("Admin user 'admin' already exists.")
 
 # --- Utility Functions ---
 
-NOMINATIM_URL = "http://localhost:8080/search" # Your Nominatim container
-OSRM_URL = "http://localhost:5001/route/v1/driving" # Your OSRM container
-OSRM_BASE_URL = "http://localhost:5001" # Your OSRM base URL
+NOMINATIM_URL = os.environ.get("NOMINATIM_URL", "http://localhost:8080/search")
+OSRM_BASE_URL = os.environ.get("OSRM_BASE_URL", "http://localhost:5001").rstrip("/")
+OSRM_URL = OSRM_BASE_URL + "/route/v1/driving"
+
+
+@app.route('/api/health/live')
+def health_live():
+    return jsonify(status="ok")
+
+
+@app.route('/api/health/ready')
+def health_ready():
+    db.session.execute(db.text("SELECT 1"))
+    return jsonify(status="ok")
 
 def lookup_address_nominatim(query): # Renamed 'address' to 'query' for clarity
     params = {
@@ -180,7 +194,7 @@ def lookup_address_nominatim(query): # Renamed 'address' to 'query' for clarity
         "limit": 5 # Limit to 5 suggestions for autocomplete
     }
     try:
-        response = requests.get(NOMINATIM_URL, params=params)
+        response = requests.get(NOMINATIM_URL, params=params, timeout=15)
         response.raise_for_status() # Raise an exception for HTTP errors
         data = response.json()
         
@@ -213,7 +227,7 @@ def get_route_distance_osrm(start_lat, start_lon, end_lat, end_lon):
     url = f"{OSRM_URL}/{coords}?overview=full"
 
     try:
-        response = requests.get(url)
+        response = requests.get(url, timeout=15)
         response.raise_for_status()
         data = response.json()
         if data and data['code'] == 'Ok' and data['routes']:
