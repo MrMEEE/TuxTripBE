@@ -1,7 +1,8 @@
 #!/bin/bash
 set -euo pipefail
-export NOMINATIM_DATABASE_DSN="pgsql:host=tuxtrip-nominatim-db;dbname=nominatim;user=nominatim;password=$NOMINATIM_PASSWORD"
-until pg_isready -h tuxtrip-nominatim-db -U nominatim -d postgres; do sleep 10; done
+db_host=${NOMINATIM_DB_HOST:-tuxtrip-nominatim-db}
+export NOMINATIM_DATABASE_DSN="pgsql:host=$db_host;dbname=nominatim;user=nominatim;password=$NOMINATIM_PASSWORD"
+until pg_isready -h "$db_host" -U nominatim -d postgres; do sleep 10; done
 until [ -f /maps/denmark.osrm.ready ]; do sleep 10; done
 mkdir -p /nominatim/project
 cd /nominatim/project
