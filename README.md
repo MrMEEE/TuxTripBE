@@ -46,3 +46,8 @@ tokens continue to work until they expire.
 
 Run focused deployment tests with `python -m unittest -v test_deployment`.
 Container images and OKD manifests live in the parent TuxTrip repository.
+
+`POST /api/trips` accepts `is_return_trip: true` to save the outbound and
+return trips in one transaction. The return uses the same date, swapped
+locations and the existing automatic distance calculation. If either insert
+fails, neither trip is committed.

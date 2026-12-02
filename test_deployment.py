@@ -53,6 +53,52 @@ class DeploymentTests(unittest.TestCase):
         for path in ("/api/health/live", "/api/health/ready"):
             self.assertEqual(self.client.get(path).json, {"status": "ok"})
 
+    def test_create_trip_with_return_is_atomic(self):
+        from sqlalchemy import event
+        from sqlalchemy.exc import SQLAlchemyError
+
+        module = self.module
+        token = self.client.post("/api/login", json={
+            "username": "admin", "password": "test-only-bootstrap-password",
+        }).json["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+        with module.app.app_context():
+            admin = module.User.query.filter_by(username="admin").one()
+            start = module.Location(user_id=admin.id, name="Test A", latitude=55.67, longitude=12.56)
+            end = module.Location(user_id=admin.id, name="Test B", latitude=55.68, longitude=12.57)
+            module.db.session.add_all([start, end])
+            module.db.session.commit()
+            payload = {
+                "date": "2026-12-02", "start_location_id": start.id,
+                "end_location_id": end.id, "purpose": "Return test",
+                "distance_km": 19.0, "is_return_trip": True,
+            }
+            before = module.Trip.query.count()
+            response = self.client.post("/api/trips", json=payload, headers=headers)
+            self.assertEqual(response.status_code, 201)
+            outbound = module.db.session.get(module.Trip, response.json["trip_id"])
+            inbound = module.db.session.get(module.Trip, response.json["return_trip_id"])
+            self.assertEqual(module.Trip.query.count(), before + 2)
+            self.assertEqual((inbound.start_location_id, inbound.end_location_id), (end.id, start.id))
+            self.assertEqual(inbound.date, outbound.date)
+            self.assertEqual(outbound.distance_km, 19.0)
+            self.assertEqual(inbound.purpose, "Return (Return test)")
+            self.assertGreater(inbound.distance_km, 0)
+
+            def reject_return(mapper, connection, target):
+                if target.purpose.startswith("Return ("):
+                    raise SQLAlchemyError("Simulated return insertion failure")
+
+            event.listen(module.Trip, "before_insert", reject_return)
+            try:
+                with self.assertLogs(module.app.logger, level="ERROR"):
+                    response = self.client.post("/api/trips", json=payload, headers=headers)
+                self.assertEqual(response.status_code, 500)
+            finally:
+                module.db.session.rollback()
+                event.remove(module.Trip, "before_insert", reject_return)
+            self.assertEqual(module.Trip.query.count(), before + 2)
+
     def test_internal_map_endpoints_and_timeouts(self):
         with patch.object(self.module.requests, "get") as get:
             get.return_value.json.return_value = [{

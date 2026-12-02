@@ -564,7 +564,6 @@ def create_trip():
         distance_km=final_outbound_distance # Use the determined final_distance
     )
     db.session.add(new_trip)
-    db.session.commit()
 
     # If return trip is selected, create another trip
     if is_return_trip:
@@ -595,6 +594,7 @@ def create_trip():
 
         return jsonify(message="Trip and return trip created", trip_id=new_trip.id, return_trip_id=return_trip.id), 201
     else:
+        db.session.commit()
         return jsonify(message="Trip created", trip_id=new_trip.id), 201
 
 
