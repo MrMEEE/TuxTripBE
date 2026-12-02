@@ -1,10 +1,18 @@
 ARG NATIVE_IMAGE
 FROM ${NATIVE_IMAGE} AS build
-RUN git clone --depth 1 --branch v6.0.0 https://github.com/Project-OSRM/osrm-backend.git /src \
-    && test "$(git -C /src rev-parse HEAD)" = 054b0a6395f689a47a908b26b12e32ed7704c533 \
+RUN dnf -y --setopt=install_weak_deps=False install \
+        curl-minimal zip unzip ninja-build perl bison flex autoconf automake libtool \
+    && dnf clean all \
+    && git clone https://github.com/microsoft/vcpkg.git /vcpkg \
+    && git -C /vcpkg checkout fc552522c802fb725096eae0db11a108133b08e7 \
+    && /vcpkg/bootstrap-vcpkg.sh -disableMetrics
+ENV VCPKG_ROOT=/vcpkg VCPKG_MAX_CONCURRENCY=2 VCPKG_DISABLE_METRICS=1
+RUN git clone --depth 1 --branch v26.11.0 https://github.com/Project-OSRM/osrm-backend.git /src \
+    && test "$(git -C /src rev-parse HEAD)" = 00338a142ace7c0b92d74c630e230f074296ab30 \
     && cmake -S /src -B /src/build -DCMAKE_BUILD_TYPE=Release \
         -DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
-        -DCMAKE_CXX_FLAGS="-Wno-error=array-bounds" \
+        -DCMAKE_TOOLCHAIN_FILE=/vcpkg/scripts/buildsystems/vcpkg.cmake \
+        -DVCPKG_TARGET_TRIPLET=x64-linux \
     && cmake --build /src/build --parallel 2 \
         --target osrm-routed osrm-extract osrm-partition osrm-customize \
     && mkdir -p /out/bin /out/profiles \
