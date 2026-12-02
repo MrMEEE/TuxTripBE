@@ -4,6 +4,7 @@ RUN git clone --depth 1 --branch v6.0.0 https://github.com/Project-OSRM/osrm-bac
     && test "$(git -C /src rev-parse HEAD)" = 054b0a6395f689a47a908b26b12e32ed7704c533 \
     && cmake -S /src -B /src/build -DCMAKE_BUILD_TYPE=Release \
         -DENABLE_LTO=OFF -DENABLE_CCACHE=OFF \
+        -DCMAKE_CXX_FLAGS="-Wno-error=array-bounds" \
     && cmake --build /src/build --parallel 2 \
         --target osrm-routed osrm-extract osrm-partition osrm-customize \
     && mkdir -p /out/bin /out/profiles \
