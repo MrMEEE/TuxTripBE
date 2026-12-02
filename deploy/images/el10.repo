@@ -1,9 +1,27 @@
+[centos-stream-baseos]
+name=CentOS Stream 10 supplemental BaseOS libraries
+baseurl=https://mirror.stream.centos.org/10-stream/BaseOS/$basearch/os/
+enabled=1
+gpgcheck=1
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+priority=100
+exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
+
 [centos-stream-appstream]
 name=CentOS Stream 10 supplemental AppStream libraries
 baseurl=https://mirror.stream.centos.org/10-stream/AppStream/$basearch/os/
 enabled=1
 gpgcheck=1
 gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+priority=100
+exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
+
+[epel10]
+name=EPEL 10 supplemental libraries
+baseurl=https://dl.fedoraproject.org/pub/epel/10/Everything/$basearch/
+enabled=1
+gpgcheck=1
+gpgkey=https://dl.fedoraproject.org/pub/epel/RPM-GPG-KEY-EPEL-10
 priority=100
 exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
 
@@ -14,3 +32,4 @@ enabled=1
 gpgcheck=1
 gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
 priority=100
+exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
