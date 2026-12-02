@@ -6,6 +6,10 @@ Install `requirements.txt` with Python 3.12. Run production with:
 gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 4 app:app
 ```
 
+Dependencies are pinned to stable releases, including Flask 3.1,
+SQLAlchemy 2.1 and Gunicorn 27. The deployment tests cover login, health checks,
+map requests and preservation of existing administrator credentials.
+
 Required environment:
 
 - `JWT_SECRET_KEY`: a random signing secret shared across restarts.
