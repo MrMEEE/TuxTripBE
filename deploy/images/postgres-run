@@ -1,0 +1,21 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+if ! getent passwd "$(id -u)" >/dev/null; then
+    cp /etc/passwd /tmp/pg-passwd
+    printf 'postgres-runtime:x:%s:%s:PostgreSQL:/tmp:/bin/bash\n' \
+        "$(id -u)" "$(id -g)" >> /tmp/pg-passwd
+    export NSS_WRAPPER_PASSWD=/tmp/pg-passwd
+    export NSS_WRAPPER_GROUP=/etc/group
+    export LD_PRELOAD=/usr/lib64/libnss_wrapper.so
+fi
+mkdir -p "$PGDATA"
+if [ ! -s "$PGDATA/PG_VERSION" ]; then
+    printf '%s\n' "$POSTGRES_PASSWORD" > /tmp/pg-bootstrap-password
+    initdb -D "$PGDATA" --username="${POSTGRES_USER:-nominatim}" \
+        --pwfile=/tmp/pg-bootstrap-password --auth-local=trust \
+        --auth-host=scram-sha-256 --locale=C.UTF-8
+    rm -f /tmp/pg-bootstrap-password
+fi
+exec postgres -D "$PGDATA" -c listen_addresses='*' \
+    -c unix_socket_directories=/tmp "$@"

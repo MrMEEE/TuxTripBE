@@ -1,0 +1,8 @@
+nominatim-api==5.3.3
+nominatim-db==5.3.3
+psycopg[binary]==3.2.9
+PyICU==2.15.3
+falcon==4.0.2
+uvicorn==0.34.3
+gunicorn==23.0.0
+osmium==4.1.1

@@ -1,0 +1,16 @@
+[centos-stream-appstream]
+name=CentOS Stream 10 supplemental AppStream libraries
+baseurl=https://mirror.stream.centos.org/10-stream/AppStream/$basearch/os/
+enabled=1
+gpgcheck=1
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+priority=100
+exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
+
+[centos-stream-crb]
+name=CentOS Stream 10 supplemental development libraries
+baseurl=https://mirror.stream.centos.org/10-stream/CRB/$basearch/os/
+enabled=1
+gpgcheck=1
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+priority=100

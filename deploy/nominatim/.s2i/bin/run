@@ -1,0 +1,17 @@
+#!/bin/bash
+set -euo pipefail
+export NOMINATIM_DATABASE_DSN="pgsql:host=tuxtrip-nominatim-db;dbname=nominatim;user=nominatim;password=$NOMINATIM_PASSWORD"
+until pg_isready -h tuxtrip-nominatim-db -U nominatim -d postgres; do sleep 10; done
+until [ -f /maps/denmark.osrm.ready ]; do sleep 10; done
+mkdir -p /nominatim/project
+cd /nominatim/project
+if [ ! -f import-finished ]; then
+    nominatim import --osm-file /maps/denmark.osm.pbf --threads 2
+    nominatim index --threads 2
+    nominatim admin --check-database
+    touch import-finished
+fi
+nominatim refresh --website --functions
+exec gunicorn --bind :8080 --workers 2 \
+    --worker-class uvicorn.workers.UvicornWorker \
+    nominatim_api.server.falcon.server:run_wsgi
