@@ -29,5 +29,20 @@ Optional environment:
 Map requests time out after 15 seconds. `/api/health/live` checks the process;
 `/api/health/ready` also checks the database, not the map services.
 
+## User administration in the container
+
+Open the backend pod's **Terminal** in the OKD console and run:
+
+```sh
+tuxtrip user set-password
+```
+
+The command prompts twice without echoing the password and updates the
+configured administrator (`ADMIN_USERNAME`, default `admin`). To reset another
+existing user, run `tuxtrip user set-password USERNAME`. Use `tuxtrip --help`
+to list commands. The database must be writable and the user must already
+exist. This does not change the bootstrap Secret or invalidate existing JWTs;
+tokens continue to work until they expire.
+
 Run focused deployment tests with `python -m unittest -v test_deployment`.
 Container images and OKD manifests live in the parent TuxTrip repository.

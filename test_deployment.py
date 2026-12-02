@@ -1,9 +1,13 @@
 import os
+import sqlite3
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+
+from click.testing import CliRunner
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 class DeploymentTests(unittest.TestCase):
@@ -92,6 +96,61 @@ class DeploymentTests(unittest.TestCase):
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("JWT_SECRET_KEY", result.stderr)
+
+
+class CommandTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.path = os.path.join(self.directory.name, "users.db")
+        with sqlite3.connect(self.path) as connection:
+            connection.execute(
+                'CREATE TABLE "user" (id INTEGER PRIMARY KEY, username TEXT UNIQUE, '
+                'password_hash TEXT NOT NULL, is_admin BOOLEAN NOT NULL)'
+            )
+            connection.executemany(
+                'INSERT INTO "user" (username, password_hash, is_admin) VALUES (?, ?, ?)',
+                [("admin", generate_password_hash("old-admin"), True),
+                 ("operator", generate_password_hash("old-operator"), False)],
+            )
+        self.environment = patch.dict(os.environ, {
+            "DATABASE_URL": f"sqlite:///{self.path}",
+            "ADMIN_USERNAME": "admin",
+        })
+        self.environment.start()
+        self.addCleanup(self.environment.stop)
+
+    def password_hash(self, username):
+        with sqlite3.connect(self.path) as connection:
+            return connection.execute(
+                'SELECT password_hash FROM "user" WHERE username = ?', (username,)
+            ).fetchone()[0]
+
+    def test_password_reset_default_and_named_user(self):
+        from tuxtrip_cli import cli
+
+        runner = CliRunner()
+        result = runner.invoke(cli, ["user", "set-password"], input="new-admin\nnew-admin\n")
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertNotIn("new-admin", result.output)
+        self.assertTrue(check_password_hash(self.password_hash("admin"), "new-admin"))
+        result = runner.invoke(
+            cli, ["user", "set-password", "operator"], input="new-operator\nnew-operator\n"
+        )
+        self.assertEqual(result.exit_code, 0, result.output)
+        self.assertTrue(check_password_hash(self.password_hash("operator"), "new-operator"))
+
+    def test_missing_user_and_password_mismatch_do_not_change_database(self):
+        from tuxtrip_cli import cli
+
+        runner = CliRunner()
+        original = self.password_hash("admin")
+        result = runner.invoke(cli, ["user", "set-password", "missing"])
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertIn("does not exist", result.output)
+        result = runner.invoke(cli, ["user", "set-password"], input="one\ntwo\n")
+        self.assertNotEqual(result.exit_code, 0)
+        self.assertEqual(self.password_hash("admin"), original)
 
 
 if __name__ == "__main__":

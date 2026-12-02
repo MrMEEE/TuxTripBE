@@ -15,6 +15,7 @@ from flask_jwt_extended import (
     create_access_token, JWTManager, jwt_required,
     get_jwt_identity, get_jwt
 )
+from database_config import database_url
 
 # --- Flask App Initialization ---
 app = Flask(__name__)
@@ -28,11 +29,7 @@ else:
     logging.basicConfig(level=logging.INFO)
 
 # --- Database Configuration ---
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
-# Changed database name from koerebog.db to tuxtrip.db for consistency
-app.config['SQLALCHEMY_DATABASE_URI'] = os.environ.get(
-    'DATABASE_URL', 'sqlite:///' + os.path.join(BASE_DIR, 'tuxtrip.db')
-)
+app.config['SQLALCHEMY_DATABASE_URI'] = database_url()
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False # Suppress warning
 db = SQLAlchemy(app)
 
