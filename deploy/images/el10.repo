@@ -3,7 +3,7 @@ name=CentOS Stream 10 supplemental BaseOS libraries
 baseurl=https://mirror.stream.centos.org/10-stream/BaseOS/$basearch/os/
 enabled=1
 gpgcheck=1
-gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official-SHA256
 priority=100
 exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
 
@@ -12,7 +12,7 @@ name=CentOS Stream 10 supplemental AppStream libraries
 baseurl=https://mirror.stream.centos.org/10-stream/AppStream/$basearch/os/
 enabled=1
 gpgcheck=1
-gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official-SHA256
 priority=100
 exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
 
@@ -30,6 +30,6 @@ name=CentOS Stream 10 supplemental development libraries
 baseurl=https://mirror.stream.centos.org/10-stream/CRB/$basearch/os/
 enabled=1
 gpgcheck=1
-gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official
+gpgkey=https://www.centos.org/keys/RPM-GPG-KEY-CentOS-Official-SHA256
 priority=100
 exclude=glibc* openssl* systemd* rpm* dnf* libdnf* libgcc libstdc++ bash coreutils*
