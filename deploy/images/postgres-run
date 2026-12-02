@@ -15,6 +15,8 @@ if [ ! -s "$PGDATA/PG_VERSION" ]; then
     initdb -D "$PGDATA" --username="${POSTGRES_USER:-nominatim}" \
         --pwfile=/tmp/pg-bootstrap-password --auth-local=trust \
         --auth-host=scram-sha-256 --locale=C.UTF-8
+    printf '\nhost all all 0.0.0.0/0 scram-sha-256\nhost all all ::/0 scram-sha-256\n' \
+        >> "$PGDATA/pg_hba.conf"
     rm -f /tmp/pg-bootstrap-password
 fi
 exec postgres -D "$PGDATA" -c listen_addresses='*' \
